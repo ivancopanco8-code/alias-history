@@ -23,6 +23,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build debug APK
+        # Важно: здесь нет "./", мы вызываем gradle напрямую
         run: gradle assembleDebug
 
       - name: Upload APK artifact
