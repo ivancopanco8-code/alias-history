@@ -76,6 +76,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable private fun AliasApp(deck:List<CardData>) {
+    var rounds by rememberSaveable { mutableIntStateOf(6) }
     var page by rememberSaveable { mutableStateOf("home") }
     var aName by rememberSaveable { mutableStateOf("Команда 1") }
     var bName by rememberSaveable { mutableStateOf("Команда 2") }
@@ -141,13 +142,18 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
         }
     )
     
-                "ready" -> Ready(team,round,aName,aScore,bName,bScore,{remaining=seconds;running=true;page="game"},{page="home"})
-                "game" -> if(card!=null) Game(team,card,remaining,if(active==0)aScore else bScore,
-                    {if(active==0)aScore++ else bScore++;index++},{index++},{running=false;page="end"}) else Ready("Нет карточек",round,aName,aScore,bName,bScore,{page="setup"},{page="setup"})
-                "end" -> RoundEnd(team,if(active==0)aScore else bScore,aName,aScore,bName,bScore,round,rounds,
-                    {if(round>=rounds)page="result" else {round++;active=1-active;remaining=seconds;page="ready"}},{running=false;page="home"})
-                "result" -> Result(aName,aScore,bName,bScore,{page="setup"},{page="home"})
-                "cards" -> Cards(deck,{page="home"})
+    "ready" -> Ready(team, round, aName, aScore, bName, bScore, { remaining = turnTime; running = true; page = "game" }, { page = "home" })
+"game" -> if (card != null) Game(team, card, remaining, if (active == 0) aScore else bScore,
+    { if (active == 0) aScore++ else bScore++; index++ },
+    { index++ },
+    { running = false; page = "end" }
+) else Ready("Нет карточек", round, aName, aScore, bName, bScore, { page = "settings" }, { page = "settings" })
+"end" -> RoundEnd(team, if (active == 0) aScore else bScore, aName, aScore, bName, bScore, round, rounds,
+    { if (round >= rounds) page = "result" else { round++; active = 1 - active; remaining = turnTime; page = "ready" } },
+    { running = false; page = "home" }
+)
+"result" -> Result(aName, aScore, bName, bScore, { page = "settings" }, { page = "home" })
+"cards" -> Cards(deck, { page = "home" })
             }
         }
     }
