@@ -141,16 +141,21 @@ private fun Home(
             Spacer(Modifier.weight(0.8f))
 
             // Логотип
-            Image(
-                painter = painterResource(R.drawable.logo_title),
-                contentDescription = "Исторический ALIAS",
-                modifier = Modifier
-                    .fillMaxWidth(0.9f)
-                    .height(140.dp),
-                contentScale = ContentScale.Fit
-            )
-
-            Spacer(Modifier.weight(1.2f))
+            // Вместо Image с logo_title поставь это:
+Text(
+    text = "Исторический",
+    color = Color(0xFFFFD700),
+    fontSize = 28.sp,
+    fontWeight = FontWeight.Bold,
+    letterSpacing = 1.sp
+)
+Text(
+    text = "ALIAS",
+    color = Color(0xFFFFD700),
+    fontSize = 48.sp,
+    fontWeight = FontWeight.Black,
+    letterSpacing = 2.sp
+)
 
             // Белая нижняя панель с кнопками
             Surface(
