@@ -1,5 +1,10 @@
 package ru.example.istoricheskiyalias
 
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Shuffle
@@ -74,6 +79,11 @@ class MainActivity : ComponentActivity() {
     var page by rememberSaveable { mutableStateOf("home") }
     var aName by rememberSaveable { mutableStateOf("Команда 1") }
     var bName by rememberSaveable { mutableStateOf("Команда 2") }
+    var targetScore by rememberSaveable { mutableIntStateOf(20) }
+var turnTime by rememberSaveable { mutableIntStateOf(60) }
+var penalty by rememberSaveable { mutableStateOf(true) }
+var lastWordTime by rememberSaveable { mutableIntStateOf(0) } // 0 = без ограничения
+var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "Средний", "Сложный")) }
     var seconds by rememberSaveable { mutableIntStateOf(60) }
     var rounds by rememberSaveable { mutableIntStateOf(6) }
     var round by rememberSaveable { mutableIntStateOf(1) }
@@ -84,7 +94,6 @@ class MainActivity : ComponentActivity() {
     var running by rememberSaveable { mutableStateOf(false) }
     var hardcore by rememberSaveable { mutableStateOf(false) }
     var epochs by remember { mutableStateOf(deck.map{it.epoch}.toSet()) }
-    var levels by remember { mutableStateOf(setOf("Лёгкий","Средний","Сложный")) }
     var playDeck by remember { mutableStateOf(deck.shuffled()) }
     var index by rememberSaveable { mutableIntStateOf(0) }
     val filtered = deck.filter { it.epoch in epochs && it.difficulty in levels && (!hardcore || it.difficulty=="Сложный") }
@@ -107,7 +116,21 @@ class MainActivity : ComponentActivity() {
     team2 = bName,
     onTeam2Change = { bName = it },
     onBack = { page = "home" },
-    onNext = { page = "setup" }
+    onNext = { page = "settings" }
+    "settings" -> GameSettingsScreen(
+    targetScore = targetScore,
+    onTargetScore = { targetScore = it },
+    turnTime = turnTime,
+    onTurnTime = { turnTime = it },
+    penalty = penalty,
+    onPenalty = { penalty = it },
+    lastWordTime = lastWordTime,
+    onLastWordTime = { lastWordTime = it },
+    difficulties = difficulties,
+    onDifficulties = { difficulties = it },
+    onBack = { page = "teams" },
+    onNext = { page = "setup" } // или сразу в игру, как решишь
+)
 )
                 "setup" -> Setup(aName,{aName=it},bName,{bName=it},seconds,{seconds=it},rounds,{rounds=it},
                     deck.map{it.epoch}.distinct(),epochs,{epochs=it},levels,{levels=it},hardcore,{hardcore=it},filtered.size,
@@ -472,3 +495,143 @@ private val randomTeamNames = listOf(
     "Красная Армия", "Партизаны", "Космонавты", "Целинники",
     "Перестройщики", "Новые русские", "Кремлёвские", "Московиты"
 )
+@Composable
+private fun GameSettingsScreen(
+    targetScore: Int,
+    onTargetScore: (Int) -> Unit,
+    turnTime: Int,
+    onTurnTime: (Int) -> Unit,
+    penalty: Boolean,
+    onPenalty: (Boolean) -> Unit,
+    lastWordTime: Int,
+    onLastWordTime: (Int) -> Unit,
+    difficulties: Set<String>,
+    onDifficulties: (Set<String>) -> Unit,
+    onBack: () -> Unit,
+    onNext: () -> Unit
+) {
+    Column(Modifier.fillMaxSize().background(Color(0xFFF5F5F5))) {
+        // Верхняя панель
+        Row(
+            Modifier.fillMaxWidth().background(Color(0xFFFF8C00)).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Default.ArrowBack, contentDescription = "Назад", tint = Color.White)
+            }
+            Text("Настройки", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
+        }
+
+        LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            item { Spacer(Modifier.height(8.dp)) }
+
+            // Количество очков
+            item {
+                SettingSlider(
+                    title = "Количество очков",
+                    subtitle = "для достижения победы",
+                    value = targetScore.toFloat(),
+                    valueRange = 10f..50f,
+                    steps = 7,
+                    onValueChange = { onTargetScore(it.toInt()) },
+                    display = "$targetScore"
+                )
+            }
+
+            // Время хода
+            item {
+                SettingSlider(
+                    title = "Время хода",
+                    subtitle = "продолжительность в секундах",
+                    value = turnTime.toFloat(),
+                    valueRange = 30f..120f,
+                    steps = 5,
+                    onValueChange = { onTurnTime(it.toInt()) },
+                    display = "$turnTime"
+                )
+            }
+
+            // Штраф
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column {
+                        Text("Штраф за пропуск", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("минус один балл за пропущенное слово", fontSize = 13.sp, color = Color.Gray)
+                    }
+                    Switch(checked = penalty, onCheckedChange = onPenalty, colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFFFF8C00)))
+                }
+            }
+
+            // Дополнительное время
+            item {
+                SettingSlider(
+                    title = "Дополнительное время",
+                    subtitle = "на последнее слово в секундах",
+                    value = lastWordTime.toFloat(),
+                    valueRange = 0f..15f,
+                    steps = 14,
+                    onValueChange = { onLastWordTime(it.toInt()) },
+                    display = if (lastWordTime == 0) "∞" else "$lastWordTime"
+                )
+            }
+
+            // Сложность
+            item {
+                Text("Сложность карточек", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Лёгкий", "Средний", "Сложный").forEach { level ->
+                        FilterChip(
+                            selected = level in difficulties,
+                            onClick = {
+                                onDifficulties(
+                                    if (level in difficulties) difficulties - level else difficulties + level
+                                )
+                            },
+                            label = { Text(level) }
+                        )
+                    }
+                }
+            }
+
+            item { Spacer(Modifier.height(16.dp)) }
+        }
+
+        Button(
+            onClick = onNext,
+            modifier = Modifier.fillMaxWidth().padding(16.dp).height(56.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3)),
+            shape = RoundedCornerShape(28.dp)
+        ) {
+            Text("Далее", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        }
+    }
+}
+
+@Composable
+private fun SettingSlider(
+    title: String,
+    subtitle: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    onValueChange: (Float) -> Unit,
+    display: String
+) {
+    Column {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column {
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(subtitle, fontSize = 13.sp, color = Color.Gray)
+            }
+            Text(display, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFF8C00))
+        }
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            steps = steps,
+            colors = SliderDefaults.colors(thumbColor = Color(0xFFFF8C00), activeTrackColor = Color(0xFFFF8C00))
+        )
+    }
+}
