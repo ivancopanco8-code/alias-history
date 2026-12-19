@@ -96,7 +96,7 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
     var epochs by remember { mutableStateOf(deck.map{it.epoch}.toSet()) }
     var playDeck by remember { mutableStateOf(deck.shuffled()) }
     var index by rememberSaveable { mutableIntStateOf(0) }
-    val filtered = deck.filter { it.epoch in epochs && it.difficulty in levels && (!hardcore || it.difficulty=="Сложный") }
+    val filtered = deck.filter { it.epoch in epochs && it.difficulty in difficulties && (!hardcore || it.difficulty=="Сложный") }
     val card = playDeck.getOrNull(index % maxOf(1,playDeck.size))
     val team = if(active==0) aName else bName
     LaunchedEffect(running,remaining) {
@@ -106,35 +106,48 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
     MaterialTheme(colorScheme=darkColorScheme(primary=Gold,secondary=Wine,background=Navy,surface=Panel,onPrimary=Ink,onBackground=Color.White,onSurface=Color.White)) {
         Surface(Modifier.fillMaxSize(),color=Navy) {
             when(page) {
-                "home" -> Home(
-    onNewGame = { page = "teams" },
-    onSettings = { page = "home" }   // временно, пока нет экрана настроек
-)
-                "teams" -> TeamsScreen(
-    team1 = aName,
-    onTeam1Change = { aName = it },
-    team2 = bName,
-    onTeam2Change = { bName = it },
-    onBack = { page = "home" },
-    onNext = { page = "settings" }
+    "home" -> Home(
+        onNewGame = { page = "teams" },
+        onSettings = { page = "home" }
+    )
+    "teams" -> TeamsScreen(
+        team1 = aName,
+        onTeam1Change = { aName = it },
+        team2 = bName,
+        onTeam2Change = { bName = it },
+        onBack = { page = "home" },
+        onNext = { page = "settings" }
+    )
     "settings" -> GameSettingsScreen(
-    targetScore = targetScore,
-    onTargetScore = { targetScore = it },
-    turnTime = turnTime,
-    onTurnTime = { turnTime = it },
-    penalty = penalty,
-    onPenalty = { penalty = it },
-    lastWordTime = lastWordTime,
-    onLastWordTime = { lastWordTime = it },
-    difficulties = difficulties,
-    onDifficulties = { difficulties = it },
-    onBack = { page = "teams" },
-    onNext = { page = "setup" } // или сразу в игру, как решишь
-)
-)
-                "setup" -> Setup(aName,{aName=it},bName,{bName=it},seconds,{seconds=it},rounds,{rounds=it},
-                    deck.map{it.epoch}.distinct(),epochs,{epochs=it},levels,{levels=it},hardcore,{hardcore=it},filtered.size,
-                    {page="home"},{ if(filtered.isNotEmpty()){aScore=0;bScore=0;round=1;active=0;remaining=seconds;playDeck=filtered.shuffled();index=0;page="ready"} })
+        targetScore = targetScore,
+        onTargetScore = { targetScore = it },
+        turnTime = turnTime,
+        onTurnTime = { turnTime = it },
+        penalty = penalty,
+        onPenalty = { penalty = it },
+        lastWordTime = lastWordTime,
+        onLastWordTime = { lastWordTime = it },
+        difficulties = difficulties,
+        onDifficulties = { difficulties = it },
+        onBack = { page = "teams" },
+        onNext = { page = "setup" }
+    )
+    "setup" -> Setup(
+        aName, { aName = it },
+        bName, { bName = it },
+        seconds, { seconds = it },
+        rounds, { rounds = it },
+        deck.map { it.epoch }.distinct(),
+        epochs, { epochs = it },
+        difficulties, { difficulties = it }, // ← было levels, теперь difficulties
+        hardcore, { hardcore = it },
+        filtered.size,
+        { page = "home" },
+        { if (filtered.isNotEmpty()) {
+            aScore = 0; bScore = 0; round = 1; active = 0; remaining = seconds
+            playDeck = filtered.shuffled(); index = 0; page = "ready"
+        } }
+    )
                 "ready" -> Ready(team,round,aName,aScore,bName,bScore,{remaining=seconds;running=true;page="game"},{page="home"})
                 "game" -> if(card!=null) Game(team,card,remaining,if(active==0)aScore else bScore,
                     {if(active==0)aScore++ else bScore++;index++},{index++},{running=false;page="end"}) else Ready("Нет карточек",round,aName,aScore,bName,bScore,{page="setup"},{page="setup"})
