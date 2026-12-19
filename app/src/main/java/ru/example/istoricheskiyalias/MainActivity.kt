@@ -85,7 +85,6 @@ var penalty by rememberSaveable { mutableStateOf(true) }
 var lastWordTime by rememberSaveable { mutableIntStateOf(0) } // 0 = без ограничения
 var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "Средний", "Сложный")) }
     var seconds by rememberSaveable { mutableIntStateOf(60) }
-    var rounds by rememberSaveable { mutableIntStateOf(6) }
     var round by rememberSaveable { mutableIntStateOf(1) }
     var active by rememberSaveable { mutableIntStateOf(0) }
     var aScore by rememberSaveable { mutableIntStateOf(0) }
@@ -130,24 +129,18 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
         difficulties = difficulties,
         onDifficulties = { difficulties = it },
         onBack = { page = "teams" },
-        onNext = { page = "setup" }
+        onNext = {
+        aScore = 0
+        bScore = 0
+        round = 1
+        active = 0
+        remaining = turnTime
+        playDeck = filtered.shuffled()
+        index = 0
+        page = "ready"    
+        }
     )
-    "setup" -> Setup(
-        aName, { aName = it },
-        bName, { bName = it },
-        seconds, { seconds = it },
-        rounds, { rounds = it },
-        deck.map { it.epoch }.distinct(),
-        epochs, { epochs = it },
-        difficulties, { difficulties = it }, // ← было levels, теперь difficulties
-        hardcore, { hardcore = it },
-        filtered.size,
-        { page = "home" },
-        { if (filtered.isNotEmpty()) {
-            aScore = 0; bScore = 0; round = 1; active = 0; remaining = seconds
-            playDeck = filtered.shuffled(); index = 0; page = "ready"
-        } }
-    )
+    
                 "ready" -> Ready(team,round,aName,aScore,bName,bScore,{remaining=seconds;running=true;page="game"},{page="home"})
                 "game" -> if(card!=null) Game(team,card,remaining,if(active==0)aScore else bScore,
                     {if(active==0)aScore++ else bScore++;index++},{index++},{running=false;page="end"}) else Ready("Нет карточек",round,aName,aScore,bName,bScore,{page="setup"},{page="setup"})
@@ -259,109 +252,6 @@ Text(
                 }
             }
         }
-    }
-}
-@Composable private fun Setup(
-    an:String,sa:(String)->Unit,bn:String,sb:(String)->Unit,sec:Int,ss:(Int)->Unit,rounds:Int,sr:(Int)->Unit,
-    allEpochs:List<String>,epochs:Set<String>,se:(Set<String>)->Unit,levels:Set<String>,sl:(Set<String>)->Unit,
-    hardcore:Boolean,sh:(Boolean)->Unit,count:Int,back:()->Unit,start:()->Unit
-) {
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("НАСТРОЙКА ПАРТИИ",color=Gold,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
-        LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(7.dp)) {
-            item { OutlinedTextField(an,sa,label={Text("Команда 1")},modifier=Modifier.fillMaxWidth(),singleLine=true) }
-            item { OutlinedTextField(bn,sb,label={Text("Команда 2")},modifier=Modifier.fillMaxWidth(),singleLine=true) }
-            item { Text("Время раунда",color=Parchment); Row { listOf(30,60,90,120).forEach { FilterChip(sec==it,{ss(it)},label={Text("$it с")}) } } }
-            item { Text("Количество раундов",color=Parchment); Row { listOf(4,6,8,10).forEach { FilterChip(rounds==it,{sr(it)},label={Text("$it")}) } } }
-            item { Divider(color=Gold); Text("ВЫБОР ЭПОХ",color=Gold,fontWeight=FontWeight.Bold) }
-            items(allEpochs) { epoch -> Row(verticalAlignment=Alignment.CenterVertically) {
-                Checkbox(epoch in epochs,{se(if(it)epochs+epoch else epochs-epoch)})
-                Text(epoch,color=Parchment)
-            } }
-            item { Divider(color=Gold); Text("СЛОЖНОСТЬ",color=Gold,fontWeight=FontWeight.Bold) }
-            item {
-                Column {
-                    listOf("Лёгкий","Средний","Сложный").forEach { level ->
-                        Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(level in levels,{sl(if(it)levels+level else levels-level)}); Text(level,color=Parchment) }
-                    }
-                    Row(verticalAlignment=Alignment.CenterVertically) {
-                        Switch(hardcore,sh); Spacer(Modifier.width(8.dp))
-                        Column { Text("ИСТОРИЧЕСКИЙ ХАРДКОР",color=Gold,fontWeight=FontWeight.Bold,fontSize=12.sp); Text("Только сложные карточки",color=Parchment,fontSize=11.sp) }
-                    }
-                }
-            }
-            item { Text("Карточек по фильтрам: $count",color=Gold,fontWeight=FontWeight.Bold) }
-        }
-        GoldButton("НАЧАТЬ ПАРТИЮ",start); GhostButton("НАЗАД",back)
-    }
-}
-@Composable private fun Score(a:String,ascore:Int,b:String,bscore:Int) {
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
-        Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) { Text(a,color=Parchment,textAlign=TextAlign.Center); Text("$ascore",color=Gold,fontSize=28.sp,fontWeight=FontWeight.Bold) }
-        Text(":",color=Parchment,fontSize=24.sp)
-        Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) { Text(b,color=Parchment,textAlign=TextAlign.Center); Text("$bscore",color=Gold,fontSize=28.sp,fontWeight=FontWeight.Bold) }
-    }
-}
-@Composable private fun Ready(team:String,round:Int,a:String,ascore:Int,b:String,bscore:Int,start:()->Unit,home:()->Unit) {
-    Column(Modifier.fillMaxSize().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-        Text("РАУНД $round",color=Gold,letterSpacing=3.sp); Spacer(Modifier.height(20.dp))
-        Text(team,color=Color.White,fontSize=30.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
-        Text("Ваша очередь объяснять слова",color=Parchment); Spacer(Modifier.height(24.dp)); Score(a,ascore,b,bscore)
-        Spacer(Modifier.height(30.dp)); GoldButton("НАЧАТЬ РАУНД",start); GhostButton("В ГЛАВНОЕ МЕНЮ",home)
-    }
-}
-@Composable private fun Game(team:String,c:CardData,time:Int,score:Int,correct:()->Unit,skip:()->Unit,finish:()->Unit) {
-    Column(Modifier.fillMaxSize().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-        Text(team.uppercase(),color=Gold,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
-        Text("%02d:%02d".format(time/60,time%60),color=Color.White,fontSize=48.sp,fontWeight=FontWeight.Black)
-        LinearProgressIndicator(progress={time/120f},modifier=Modifier.fillMaxWidth().height(5.dp),color=Gold,trackColor=Panel)
-        Spacer(Modifier.weight(1f))
-        Surface(color=Parchment,shape=RoundedCornerShape(24.dp),modifier=Modifier.fillMaxWidth().height(300.dp)) {
-            Column(Modifier.padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                Text(c.art,fontSize=44.sp); Text("${c.epoch.uppercase()} • ${c.category.uppercase()}",color=Wine,fontSize=10.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
-                Spacer(Modifier.height(14.dp)); Text(c.word,color=Ink,fontSize=31.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center,lineHeight=38.sp)
-                Spacer(Modifier.height(12.dp))
-                Surface(color=when(c.difficulty){"Сложный"->Wine;"Средний"->Color(0xFF98713C);else->Green},shape=RoundedCornerShape(50)) {
-                    Text(c.difficulty.uppercase(),color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(horizontal=14.dp,vertical=6.dp))
-                }
-                Spacer(Modifier.height(12.dp)); Text("Объясни, не называя слово и однокоренные формы",color=Ink,textAlign=TextAlign.Center,fontSize=12.sp)
-            }
-        }
-        Spacer(Modifier.weight(1f)); Text("Очки команды: $score",color=Parchment); Spacer(Modifier.height(10.dp))
-        Button(correct,Modifier.fillMaxWidth().height(56.dp),colors=ButtonDefaults.buttonColors(containerColor=Green),shape=RoundedCornerShape(14.dp)) { Text("✓  УГАДАЛИ",fontWeight=FontWeight.Bold,fontSize=17.sp) }
-        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { OutlinedButton(skip,Modifier.weight(1f)) { Text("ПРОПУСТИТЬ") }; OutlinedButton(finish,Modifier.weight(1f)) { Text("ЗАВЕРШИТЬ") } }
-    }
-}
-@Composable private fun RoundEnd(team:String,gained:Int,a:String,ascore:Int,b:String,bscore:Int,round:Int,limit:Int,next:()->Unit,home:()->Unit) {
-    Column(Modifier.fillMaxSize().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-        Text("ВРЕМЯ ВЫШЛО!",color=Gold,fontWeight=FontWeight.Bold); Spacer(Modifier.height(18.dp))
-        Text(team,color=Color.White,fontSize=28.sp,fontWeight=FontWeight.Bold); Text("Очки команды: $gained",color=Parchment)
-        Spacer(Modifier.height(24.dp)); Score(a,ascore,b,bscore); Text("Раунд $round из $limit",color=Parchment)
-        Spacer(Modifier.height(20.dp)); GoldButton(if(round>=limit)"ИТОГИ ИГРЫ" else "СЛЕДУЮЩАЯ КОМАНДА",next); GhostButton("ЗАВЕРШИТЬ ИГРУ",home)
-    }
-}
-@Composable private fun Result(a:String,ascore:Int,b:String,bscore:Int,again:()->Unit,home:()->Unit) {
-    val winner=when { ascore>bscore->a; bscore>ascore->b; else->null }
-    Column(Modifier.fillMaxSize().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-        Text("✦",color=Gold,fontSize=44.sp); Text("ИТОГИ ПАРТИИ",color=Gold,fontWeight=FontWeight.Bold)
-        Spacer(Modifier.height(18.dp)); Text(winner?.let{"ПОБЕДИТЕЛЬ — $it"}?:"НИЧЬЯ!",color=Color.White,fontSize=25.sp,fontWeight=FontWeight.Black,textAlign=TextAlign.Center)
-        Spacer(Modifier.height(24.dp)); Score(a,ascore,b,bscore); Spacer(Modifier.height(30.dp)); GoldButton("СЫГРАТЬ ЕЩЁ",again); GhostButton("В ГЛАВНОЕ МЕНЮ",home)
-    }
-}
-@Composable private fun Cards(cards:List<CardData>,back:()->Unit) {
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("КОЛОДА ИСТОРИИ РОССИИ",color=Gold,fontWeight=FontWeight.Bold)
-        Text("${cards.size} карточек • эпохи • уровни сложности",color=Parchment,fontSize=12.sp)
-        LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-            items(cards) { c -> Surface(color=Panel,shape=RoundedCornerShape(10.dp),modifier=Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically) {
-                    Text(c.art,fontSize=24.sp); Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) { Text(c.word,color=Color.White,fontWeight=FontWeight.SemiBold); Text("${c.epoch} • ${c.category}",color=Parchment,fontSize=10.sp) }
-                    Text(c.difficulty,color=Gold,fontSize=10.sp)
-                }
-            } }
-        }
-        GhostButton("НАЗАД",back)
     }
 }
 
@@ -578,7 +468,7 @@ private fun GameSettingsScreen(
             // Дополнительное время
             item {
                 SettingSlider(
-                    title = "Дополнительное время", color = Color.Gray
+                    title = "Дополнительное время", 
                     subtitle = "на последнее слово в секундах",
                     value = lastWordTime.toFloat(),
                     valueRange = 0f..15f,
@@ -590,7 +480,7 @@ private fun GameSettingsScreen(
 
             // Сложность
             item {
-                Text("Сложность карточек", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.Gray)
+                Text("Сложность карточек", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.Black)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Лёгкий", "Средний", "Сложный").forEach { level ->
