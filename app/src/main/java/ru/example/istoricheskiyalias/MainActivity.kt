@@ -1,5 +1,11 @@
 package ru.example.istoricheskiyalias
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.layout.ContentScale
@@ -89,8 +95,16 @@ class MainActivity : ComponentActivity() {
         Surface(Modifier.fillMaxSize(),color=Navy) {
             when(page) {
                 "home" -> Home(
-    onNewGame = { page = "setup" },
+    onNewGame = { page = "teams" },
     onSettings = { page = "home" }   // временно, пока нет экрана настроек
+)
+                "teams" -> TeamsScreen(
+    team1 = aName,
+    onTeam1Change = { aName = it },
+    team2 = bName,
+    onTeam2Change = { bName = it },
+    onBack = { page = "home" },
+    onNext = { page = "setup" }
 )
                 "setup" -> Setup(aName,{aName=it},bName,{bName=it},seconds,{seconds=it},rounds,{rounds=it},
                     deck.map{it.epoch}.distinct(),epochs,{epochs=it},levels,{levels=it},hardcore,{hardcore=it},filtered.size,
@@ -311,3 +325,129 @@ Text(
         GhostButton("НАЗАД",back)
     }
 }
+
+@Composable
+private fun TeamsScreen(
+    team1: String,
+    onTeam1Change: (String) -> Unit,
+    team2: String,
+    onTeam2Change: (String) -> Unit,
+    onBack: () -> Unit,
+    onNext: () -> Unit
+) {
+    Column(Modifier.fillMaxSize().background(Color(0xFFF5F5F5))) {
+        // Верхняя панель
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(Color(0xFFFF8C00))
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Default.ArrowBack, contentDescription = "Назад", tint = Color.White)
+            }
+            Text(
+                "Команды",
+                color = Color.White,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        // Команды
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            TeamNameCard(team1, onTeam1Change)
+            TeamNameCard(team2, onTeam2Change)
+        }
+
+        Spacer(Modifier.weight(1f))
+
+        // Нижние подсказки
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 32.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Default.Shuffle, contentDescription = null, tint = Color.Gray)
+                Text("Случайное название", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("Дважды нажмите\nна название", fontSize = 11.sp, color = Color.Gray, textAlign = TextAlign.Center)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Default.Edit, contentDescription = null, tint = Color.Gray)
+                Text("Своё название", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("Удерживайте\nназвание команды", fontSize = 11.sp, color = Color.Gray, textAlign = TextAlign.Center)
+            }
+        }
+
+        // Кнопка Далее
+        Button(
+            onClick = onNext,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .height(56.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3)),
+            shape = RoundedCornerShape(28.dp)
+        ) {
+            Text("Далее", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        }
+    }
+}
+
+@Composable
+private fun TeamNameCard(name: String, onChange: (String) -> Unit) {
+    var showDialog by remember { mutableStateOf(false) }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onChange(randomTeamNames.random()) }
+            .combinedClickable(
+                onClick = { onChange(randomTeamNames.random()) },
+                onLongClick = { showDialog = true }
+            ),
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        shadowElevation = 2.dp
+    ) {
+        Text(
+            text = name,
+            modifier = Modifier.padding(20.dp),
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Medium
+        )
+    }
+
+    if (showDialog) {
+        var text by remember { mutableStateOf(name) }
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = { Text("Название команды") },
+            text = {
+                OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true)
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onChange(text)
+                    showDialog = false
+                }) { Text("ОК") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDialog = false }) { Text("Отмена") }
+            }
+        )
+    }
+}
+
+private val randomTeamNames = listOf(
+    "Рюриковичи", "Бояре", "Стрельцы", "Казаки", "Опричники",
+    "Декабристы", "Народники", "Большевики", "Белогвардейцы",
+    "Красная Армия", "Партизаны", "Космонавты", "Целинники",
+    "Перестройщики", "Новые русские", "Кремлёвские", "Московиты"
+)
