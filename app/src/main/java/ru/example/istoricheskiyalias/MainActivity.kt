@@ -17,6 +17,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.delay
 import org.json.JSONArray
 
@@ -33,6 +36,14 @@ private data class CardData(val word:String, val epoch:String, val difficulty:St
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // === СКРЫВАЕМ СИСТЕМНУЮ НАВИГАЦИОННУЮ ПАНЕЛЬ ===
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.navigationBars())
+        // =============================================
+
         val deck = try {
             val text = assets.open("cards.json").bufferedReader().use { it.readText() }
             val a = JSONArray(text)
@@ -41,6 +52,7 @@ class MainActivity : ComponentActivity() {
                 CardData(o.getString("word"), o.getString("epoch"), o.getString("difficulty"), o.getString("category"), o.getString("art"))
             }
         } catch (_: Exception) { emptyList() }
+
         setContent { AliasApp(deck) }
     }
 }
