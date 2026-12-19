@@ -4,6 +4,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
@@ -400,18 +403,18 @@ private fun TeamsScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TeamNameCard(name: String, onChange: (String) -> Unit) {
     var showDialog by remember { mutableStateOf(false) }
 
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onChange(randomTeamNames.random()) }
-            .combinedClickable(
-                onClick = { onChange(randomTeamNames.random()) },
-                onLongClick = { showDialog = true }
-            ),
+    modifier = Modifier
+        .fillMaxWidth()
+        .combinedClickable(
+            onClick = { onChange(randomTeamNames.random()) },
+            onLongClick = { showDialog = true }
+        ),
         shape = RoundedCornerShape(16.dp),
         color = Color.White,
         shadowElevation = 2.dp
