@@ -216,7 +216,7 @@ Text(
                     .fillMaxWidth()
                     .padding(bottom = 32.dp),
                 shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-                color = Color.White.copy(alpha = 0.95f),
+                color = Color.Black.copy(alpha = 0.95f),
                 shadowElevation = 8.dp
             ) {
                 Column(
@@ -420,12 +420,12 @@ private fun TeamsScreen(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Default.Shuffle, contentDescription = null, tint = Color.Gray)
-                Text("Случайное название", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("Случайное название", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color.Gray)
                 Text("Дважды нажмите\nна название", fontSize = 11.sp, color = Color.Gray, textAlign = TextAlign.Center)
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Default.Edit, contentDescription = null, tint = Color.Gray)
-                Text("Своё название", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("Своё название", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color.Gray)
                 Text("Удерживайте\nназвание команды", fontSize = 11.sp, color = Color.Gray, textAlign = TextAlign.Center)
             }
         }
@@ -530,9 +530,9 @@ private fun GameSettingsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Назад", tint = Color.White)
+                Icon(Icons.Default.ArrowBack, contentDescription = "Назад", tint = Color.Black)
             }
-            Text("Настройки", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
+            Text("Настройки", color = Color.Black, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
         }
 
         LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -541,7 +541,7 @@ private fun GameSettingsScreen(
             // Количество очков
             item {
                 SettingSlider(
-                    title = "Количество очков",
+                    title = "Количество очков", color = Color.Gray
                     subtitle = "для достижения победы",
                     value = targetScore.toFloat(),
                     valueRange = 10f..50f,
@@ -555,7 +555,7 @@ private fun GameSettingsScreen(
             item {
                 SettingSlider(
                     title = "Время хода",
-                    subtitle = "продолжительность в секундах",
+                    subtitle = "продолжительность в секундах", color = Color.Gray
                     value = turnTime.toFloat(),
                     valueRange = 30f..120f,
                     steps = 5,
@@ -568,7 +568,7 @@ private fun GameSettingsScreen(
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column {
-                        Text("Штраф за пропуск", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("Штраф за пропуск", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.Gray)
                         Text("минус один балл за пропущенное слово", fontSize = 13.sp, color = Color.Gray)
                     }
                     Switch(checked = penalty, onCheckedChange = onPenalty, colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFFFF8C00)))
@@ -578,7 +578,7 @@ private fun GameSettingsScreen(
             // Дополнительное время
             item {
                 SettingSlider(
-                    title = "Дополнительное время",
+                    title = "Дополнительное время", color = Color.Gray
                     subtitle = "на последнее слово в секундах",
                     value = lastWordTime.toFloat(),
                     valueRange = 0f..15f,
@@ -590,7 +590,7 @@ private fun GameSettingsScreen(
 
             // Сложность
             item {
-                Text("Сложность карточек", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text("Сложность карточек", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.Gray)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Лёгкий", "Средний", "Сложный").forEach { level ->
@@ -634,8 +634,8 @@ private fun SettingSlider(
     Column {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Column {
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Text(subtitle, fontSize = 13.sp, color = Color.Gray)
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.Black)
+                Text(subtitle, fontSize = 13.sp, color = Color.Black)
             }
             Text(display, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFF8C00))
         }
