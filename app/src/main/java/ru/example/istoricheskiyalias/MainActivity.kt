@@ -338,6 +338,12 @@ private fun TeamsScreen(
     onBack: () -> Unit,
     onNext: () -> Unit
 ) {
+    // Если имена пустые — сразу ставим случайные
+    LaunchedEffect(Unit) {
+        if (team1.isBlank()) onTeam1Change(randomTeamNames.random())
+        if (team2.isBlank()) onTeam2Change(randomTeamNames.random())
+    }
+    
     Column(Modifier.fillMaxSize().background(Color(0xFFF5F5F5))) {
         // Верхняя панель
         Row(
@@ -409,22 +415,29 @@ private fun TeamNameCard(name: String, onChange: (String) -> Unit) {
     var showDialog by remember { mutableStateOf(false) }
 
     Surface(
-    modifier = Modifier
-        .fillMaxWidth()
-        .combinedClickable(
-            onClick = { onChange(randomTeamNames.random()) },
-            onLongClick = { showDialog = true }
-        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .combinedClickable(
+                onClick = { onChange(randomTeamNames.random()) },
+                onLongClick = { showDialog = true }
+            ),
         shape = RoundedCornerShape(16.dp),
         color = Color.White,
         shadowElevation = 2.dp
     ) {
-        Text(
-            text = name,
-            modifier = Modifier.padding(20.dp),
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Medium
-        )
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Text(
+                text = if (name.isBlank()) "Нажми для случайного названия" else name,
+                modifier = Modifier.padding(horizontal = 20.dp),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (name.isBlank()) Color.Gray else Color.Black
+            )
+        }
     }
 
     if (showDialog) {
@@ -433,11 +446,16 @@ private fun TeamNameCard(name: String, onChange: (String) -> Unit) {
             onDismissRequest = { showDialog = false },
             title = { Text("Название команды") },
             text = {
-                OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true)
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
             },
             confirmButton = {
                 TextButton(onClick = {
-                    onChange(text)
+                    onChange(text.ifBlank { randomTeamNames.random() })
                     showDialog = false
                 }) { Text("ОК") }
             },
