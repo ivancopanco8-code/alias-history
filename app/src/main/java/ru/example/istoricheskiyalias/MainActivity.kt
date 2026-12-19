@@ -1,5 +1,9 @@
 package ru.example.istoricheskiyalias
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -84,7 +88,10 @@ class MainActivity : ComponentActivity() {
     MaterialTheme(colorScheme=darkColorScheme(primary=Gold,secondary=Wine,background=Navy,surface=Panel,onPrimary=Ink,onBackground=Color.White,onSurface=Color.White)) {
         Surface(Modifier.fillMaxSize(),color=Navy) {
             when(page) {
-                "home" -> Home(deck.size,{page="setup"},{page="cards"})
+                "home" -> Home(
+    onNewGame = { page = "setup" },
+    onSettings = { page = "home" }   // временно, пока нет экрана настроек
+)
                 "setup" -> Setup(aName,{aName=it},bName,{bName=it},seconds,{seconds=it},rounds,{rounds=it},
                     deck.map{it.epoch}.distinct(),epochs,{epochs=it},levels,{levels=it},hardcore,{hardcore=it},filtered.size,
                     {page="home"},{ if(filtered.isNotEmpty()){aScore=0;bScore=0;round=1;active=0;remaining=seconds;playDeck=filtered.shuffled();index=0;page="ready"} })
@@ -111,12 +118,89 @@ class MainActivity : ComponentActivity() {
 @Composable private fun GhostButton(label:String,action:()->Unit) {
     OutlinedButton(action,Modifier.fillMaxWidth().height(48.dp),colors=ButtonDefaults.outlinedButtonColors(contentColor=Parchment),shape=RoundedCornerShape(14.dp)) { Text(label) }
 }
-@Composable private fun Home(count:Int,start:()->Unit,cards:()->Unit) {
-    Column(Modifier.fillMaxSize().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-        Brand(); Spacer(Modifier.height(26.dp)); Text("Объясняй. Угадывай. Помни историю.",color=Parchment,textAlign=TextAlign.Center)
-        Spacer(Modifier.height(36.dp)); GoldButton("НАЧАТЬ ИГРУ",start); Spacer(Modifier.height(10.dp)); GhostButton("КОЛОДА И ЭПОХИ",cards)
-        Spacer(Modifier.height(24.dp)); Text("$count карточек в стартовой базе",color=Gold,fontSize=12.sp)
-        Text("ОФЛАЙН • ДВЕ КОМАНДЫ • РУССКИЙ ЯЗЫК",color=Parchment.copy(alpha=.7f),fontSize=9.sp)
+@Composable
+private fun Home(
+    onNewGame: () -> Unit,
+    onSettings: () -> Unit
+) {
+    Box(Modifier.fillMaxSize()) {
+        // Фон
+        Image(
+            painter = painterResource(R.drawable.bg_home),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(Modifier.weight(0.8f))
+
+            // Логотип
+            Image(
+                painter = painterResource(R.drawable.logo_title),
+                contentDescription = "Исторический ALIAS",
+                modifier = Modifier
+                    .fillMaxWidth(0.9f)
+                    .height(140.dp),
+                contentScale = ContentScale.Fit
+            )
+
+            Spacer(Modifier.weight(1.2f))
+
+            // Белая нижняя панель с кнопками
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 32.dp),
+                shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+                color = Color.White.copy(alpha = 0.95f),
+                shadowElevation = 8.dp
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Новая игра
+                    Button(
+                        onClick = onNewGame,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF8C00)),
+                        shape = RoundedCornerShape(28.dp)
+                    ) {
+                        Text(
+                            "Новая игра",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
+
+                    // Настройки
+                    OutlinedButton(
+                        onClick = onSettings,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                        shape = RoundedCornerShape(28.dp),
+                        border = BorderStroke(2.dp, Color(0xFFFF8C00))
+                    ) {
+                        Text(
+                            "Настройки",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFFF8C00)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 @Composable private fun Setup(
