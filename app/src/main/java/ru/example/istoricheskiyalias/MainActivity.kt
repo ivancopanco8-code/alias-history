@@ -431,7 +431,7 @@ private fun GameSettingsScreen(
             // Количество очков
             item {
                 SettingSlider(
-                    title = "Количество очков", color = Color.Gray
+                    title = "Количество очков", 
                     subtitle = "для достижения победы",
                     value = targetScore.toFloat(),
                     valueRange = 10f..50f,
