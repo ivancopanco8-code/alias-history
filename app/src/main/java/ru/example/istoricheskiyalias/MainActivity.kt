@@ -164,12 +164,7 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
     Text("ALIAS",color=Color.White,fontSize=42.sp,fontWeight=FontWeight.Black,letterSpacing=5.sp)
     Text("ИСТОРИЯ РОССИИ В ТВОИХ РУКАХ",color=Parchment,fontSize=10.sp,letterSpacing=2.sp)
 }
-@Composable private fun GoldButton(label:String,action:()->Unit) {
-    Button(action,Modifier.fillMaxWidth().height(54.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink),shape=RoundedCornerShape(14.dp)) { Text(label,fontWeight=FontWeight.Bold) }
-}
-@Composable private fun GhostButton(label:String,action:()->Unit) {
-    OutlinedButton(action,Modifier.fillMaxWidth().height(48.dp),colors=ButtonDefaults.outlinedButtonColors(contentColor=Parchment),shape=RoundedCornerShape(14.dp)) { Text(label) }
-}
+
 @Composable
 private fun Home(
     onNewGame: () -> Unit,
