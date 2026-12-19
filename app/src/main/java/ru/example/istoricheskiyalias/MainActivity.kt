@@ -445,7 +445,7 @@ private fun GameSettingsScreen(
             item {
                 SettingSlider(
                     title = "Время хода",
-                    subtitle = "продолжительность в секундах", color = Color.Gray
+                    subtitle = "продолжительность в секундах", 
                     value = turnTime.toFloat(),
                     valueRange = 30f..120f,
                     steps = 5,
@@ -458,8 +458,8 @@ private fun GameSettingsScreen(
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column {
-                        Text("Штраф за пропуск", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.Gray)
-                        Text("минус один балл за пропущенное слово", fontSize = 13.sp, color = Color.Gray)
+                        Text("Штраф за пропуск", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.Black)
+                        Text("минус один балл за пропущенное слово", fontSize = 13.sp, color = Color.DarkGray)
                     }
                     Switch(checked = penalty, onCheckedChange = onPenalty, colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFFFF8C00)))
                 }
