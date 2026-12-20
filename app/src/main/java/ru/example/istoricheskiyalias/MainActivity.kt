@@ -158,7 +158,7 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
     { if (active == 0) aScore++ else bScore++; index++ },
     { index++ },
     { running = false; page = "end" }
-) else ) else Ready(
+) else Ready(
     team = "Нет карточек",
     round = round,
     aName = aName,
