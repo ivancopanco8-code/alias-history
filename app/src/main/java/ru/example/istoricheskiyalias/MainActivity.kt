@@ -106,10 +106,10 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
     var running by rememberSaveable { mutableStateOf(false) }
     var hardcore by rememberSaveable { mutableStateOf(false) }
     var epochs by remember { mutableStateOf(deck.map{it.epoch}.toSet()) }
-    var playDeck by remember { mutableStateOf(deck.shuffled()) }
+    var playDeck by remember { mutableStateOf(filtered.shuffled()) }
     var index by rememberSaveable { mutableIntStateOf(0) }
     val filtered = deck.filter { it.epoch in epochs && it.difficulty in difficulties && (!hardcore || it.difficulty=="Сложный") }
-    val card = playDeck.getOrNull(index % maxOf(1,playDeck.size))
+    val card = playDeck.getOrNull(index)
     val team = if(active==0) aName else bName
     LaunchedEffect(running,remaining) {
         if(running && remaining>0) { delay(1000); remaining-- }
@@ -168,15 +168,18 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
     words = roundWords,
     onWordsChange = { roundWords = it },
     onContinue = {
-        // Пересчитываем очки по финальному списку
         val finalCorrect = roundWords.count { it.second }
         if (active == 0) aScore = finalCorrect else bScore = finalCorrect
         roundWords = emptyList()
         skipped = 0
-        if (round >= rounds) page = "result" else {
+        if (round >= rounds) {
+            page = "result"
+        } else {
             round++
             active = 1 - active
             remaining = turnTime
+            playDeck = filtered.shuffled()   // ← добавь эту строку
+            index = 0
             page = "ready"
         }
     }
@@ -193,26 +196,27 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
     onStart = { page = "pregame" },
     onHome = { page = "home" }
 )
-"game" -> if (card != null) Game(
-    team = team,
-    card = card,
-    time = remaining,
-    score = if (active == 0) aScore else bScore,
-    skipped = skipped,
-    onCorrect = {
-        val currentWord = card.word
-        roundWords = roundWords + (currentWord to true)
-        if (active == 0) aScore++ else bScore++
-        index++
-    },
-    onSkip = {
-        val currentWord = card.word
-        roundWords = roundWords + (currentWord to false)
-        skipped++
-        index++
-    },
-    onFinish = { running = false; page = "roundresults" }
-) else Ready(
+"game" -> if (card != null) {
+    val currentCard = card
+    Game(
+        team = team,
+        card = currentCard,
+        time = remaining,
+        score = if (active == 0) aScore else bScore,
+        skipped = skipped,
+        onCorrect = {
+            roundWords = roundWords + (currentCard.word to true)
+            if (active == 0) aScore++ else bScore++
+            index++
+        },
+        onSkip = {
+            roundWords = roundWords + (currentCard.word to false)
+            skipped++
+            index++
+        },
+        onFinish = { running = false; page = "roundresults" }
+    )
+} else Ready(
     team = "Нет карточек",
     round = round,
     aName = aName,
