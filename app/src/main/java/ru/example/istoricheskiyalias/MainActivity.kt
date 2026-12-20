@@ -106,9 +106,9 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
     var running by rememberSaveable { mutableStateOf(false) }
     var hardcore by rememberSaveable { mutableStateOf(false) }
     var epochs by remember { mutableStateOf(deck.map{it.epoch}.toSet()) }
+    val filtered = deck.filter { it.epoch in epochs && it.difficulty in difficulties && (!hardcore || it.difficulty=="Сложный") }
     var playDeck by remember { mutableStateOf<List<CardData>>(filtered.shuffled()) }
     var index by rememberSaveable { mutableIntStateOf(0) }
-    val filtered = deck.filter { it.epoch in epochs && it.difficulty in difficulties && (!hardcore || it.difficulty=="Сложный") }
     val card = playDeck.getOrNull(index)
     val team = if(active==0) aName else bName
     LaunchedEffect(running,remaining) {
