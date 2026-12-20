@@ -1,5 +1,10 @@
 package ru.example.istoricheskiyalias
 
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material3.Slider
@@ -162,10 +167,15 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
     onStart = { page = "pregame" },
     onHome = { page = "home" }
 )
-"game" -> if (card != null) Game(team, card, remaining, if (active == 0) aScore else bScore,
-    { if (active == 0) aScore++ else bScore++; index++ },
-    { index++ },
-    { running = false; page = "end" }
+"game" -> if (card != null) Game(
+    team = team,
+    card = card,
+    time = remaining,
+    score = if (active == 0) aScore else bScore,
+    skipped = 0, // позже можно сделать счётчик пропусков
+    onCorrect = { if (active == 0) aScore++ else bScore++; index++ },
+    onSkip = { index++ },
+    onFinish = { running = false; page = "end" }
 ) else Ready(
     team = "Нет карточек",
     round = round,
@@ -646,35 +656,89 @@ private fun Ready(
     }
 }
 
-@Composable private fun Game(team: String, c: CardData, time: Int, score: Int, correct: () -> Unit, skip: () -> Unit, finish: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(team.uppercase(), color = Gold, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-        Text("%02d:%02d".format(time / 60, time % 60), color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Black)
-        LinearProgressIndicator(progress = { time / 120f }, modifier = Modifier.fillMaxWidth().height(5.dp), color = Gold, trackColor = Panel)
-        Spacer(Modifier.weight(1f))
-        Surface(color = Parchment, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth().height(300.dp)) {
-            Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(c.art, fontSize = 44.sp)
-                Text("${c.epoch.uppercase()} • ${c.category.uppercase()}", color = Wine, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(14.dp))
-                Text(c.word, color = Ink, fontSize = 31.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center, lineHeight = 38.sp)
-                Spacer(Modifier.height(12.dp))
-                Surface(color = when (c.difficulty) { "Сложный" -> Wine; "Средний" -> Color(0xFF98713C); else -> Green }, shape = RoundedCornerShape(50)) {
-                    Text(c.difficulty.uppercase(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
-                }
-                Spacer(Modifier.height(12.dp))
-                Text("Объясни, не называя слово и однокоренные формы", color = Ink, textAlign = TextAlign.Center, fontSize = 12.sp)
+@Composable
+private fun Game(
+    team: String,
+    card: CardData,
+    time: Int,
+    score: Int,
+    skipped: Int,
+    onCorrect: () -> Unit,
+    onSkip: () -> Unit,
+    onFinish: () -> Unit
+) {
+    var offsetY by remember { mutableStateOf(0f) }
+    val threshold = 150f
+
+    Box(Modifier.fillMaxSize().background(Color(0xFFF5F5F5))) {
+        // Верхняя оранжевая панель
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(Color(0xFFFF8C00))
+                .padding(top = 48.dp, bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(team, color = Color.White, fontSize = 22.sp)
+            Text("$score", color = Color.White, fontSize = 56.sp, fontWeight = FontWeight.Bold)
+            Text("ОТГАДАНО", color = Color.White, fontSize = 14.sp)
+        }
+
+        // Карточка со словом (свайпаемая)
+        Box(
+            Modifier
+                .align(Alignment.Center)
+                .offset { IntOffset(0, offsetY.roundToInt()) }
+                .size(280.dp)
+                .background(Color.White, CircleShape)
+                .border(2.dp, Color.LightGray, CircleShape)
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures(
+                        onDragEnd = {
+                            when {
+                                offsetY < -threshold -> onCorrect()
+                                offsetY > threshold -> onSkip()
+                            }
+                            offsetY = 0f
+                        },
+                        onVerticalDrag = { _, dragAmount ->
+                            offsetY += dragAmount
+                        }
+                    )
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                card.word,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.Black,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(24.dp)
+            )
+        }
+
+        // Нижняя серая панель
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(Color(0xFF9E9E9E))
+                .padding(vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("ПРОПУЩЕНО", color = Color.White, fontSize = 14.sp)
+            Text("$skipped", color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Surface(color = Color.White, shape = RoundedCornerShape(20.dp)) {
+                Text(
+                    "%02d:%02d".format(time / 60, time % 60),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black
+                )
             }
-        }
-        Spacer(Modifier.weight(1f))
-        Text("Очки команды: $score", color = Parchment)
-        Spacer(Modifier.height(10.dp))
-        Button(correct, Modifier.fillMaxWidth().height(56.dp), colors = ButtonDefaults.buttonColors(containerColor = Green), shape = RoundedCornerShape(14.dp)) {
-            Text("✓  УГАДАЛИ", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(skip, Modifier.weight(1f)) { Text("ПРОПУСТИТЬ") }
-            OutlinedButton(finish, Modifier.weight(1f)) { Text("ЗАВЕРШИТЬ") }
         }
     }
 }
