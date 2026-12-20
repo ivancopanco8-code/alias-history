@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable private fun AliasApp(deck:List<CardData>) {
-    var roundWords by remember { mutableStateOf(listOf<Pair<String, Boolean>>()) } // слово + угадано ли
+    var roundWords by remember { mutableStateOf(mutablelistOf<Pair<String, Boolean>>()) } // слово + угадано ли
     var skipped by rememberSaveable { mutableIntStateOf(0) }
     var rounds by rememberSaveable { mutableIntStateOf(6) }
     var page by rememberSaveable { mutableStateOf("home") }
@@ -158,7 +158,7 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
         playDeck = filtered.shuffled()
         index = 0
         skipped = 0
-        roundWords = emptyList()
+        roundWords.clear()
         page = "ready"    
         }
     )
@@ -166,11 +166,14 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
 "roundresults" -> RoundResultsScreen(
     team = team,
     words = roundWords,
-    onWordsChange = { roundWords = it },
+    onWordsChange = { 
+    roundWords.clear()
+    roundWords.addAll(it)
+},
     onContinue = {
         val finalCorrect = roundWords.count { it.second }
         if (active == 0) aScore = finalCorrect else bScore = finalCorrect
-        roundWords = emptyList()
+        roundWords.clear()
         skipped = 0
         if (round >= rounds) {
             page = "result"
@@ -205,15 +208,15 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
         score = if (active == 0) aScore else bScore,
         skipped = skipped,
         onCorrect = {
-            roundWords = roundWords + (currentCard.word to true)
-            if (active == 0) aScore++ else bScore++
-            index++
-        },
+    roundWords.add(currentCard.word to true)
+    if (active == 0) aScore++ else bScore++
+    index++
+},
         onSkip = {
-            roundWords = roundWords + (currentCard.word to false)
-            skipped++
-            index++
-        },
+    roundWords.add(currentCard.word to false)
+    skipped++
+    index++
+},
         onFinish = { running = false; page = "roundresults" }
     )
 } else Ready(
