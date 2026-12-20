@@ -1,5 +1,7 @@
 package ru.example.istoricheskiyalias
 
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -84,6 +86,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable private fun AliasApp(deck:List<CardData>) {
+    var roundWords by remember { mutableStateOf(listOf<Pair<String, Boolean>>()) } // слово + угадано ли
     var skipped by rememberSaveable { mutableIntStateOf(0) }
     var rounds by rememberSaveable { mutableIntStateOf(6) }
     var page by rememberSaveable { mutableStateOf("home") }
@@ -110,7 +113,7 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
     val team = if(active==0) aName else bName
     LaunchedEffect(running,remaining) {
         if(running && remaining>0) { delay(1000); remaining-- }
-        else if(running && remaining==0) { running=false; page="end" }
+        else if(running && remaining==0) { running=false; page="roundresults" }
     }
     MaterialTheme(colorScheme=darkColorScheme(primary=Gold,secondary=Wine,background=Navy,surface=Panel,onPrimary=Ink,onBackground=Color.White,onSurface=Color.White)) {
         Surface(Modifier.fillMaxSize(),color=Navy) {
@@ -158,6 +161,25 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
         page = "ready"    
         }
     )
+
+"roundresults" -> RoundResultsScreen(
+    team = team,
+    words = roundWords,
+    onWordsChange = { roundWords = it },
+    onContinue = {
+        // Пересчитываем очки по финальному списку
+        val finalCorrect = roundWords.count { it.second }
+        if (active == 0) aScore = finalCorrect else bScore = finalCorrect
+        roundWords = emptyList()
+        if (round >= rounds) page = "result" else {
+            round++
+            active = 1 - active
+            remaining = turnTime
+            skipped = 0
+            page = "ready"
+        }
+    }
+)
     
     "ready" -> Ready(
     team = team,
@@ -176,9 +198,16 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
     time = remaining,
     score = if (active == 0) aScore else bScore,
     skipped = skipped,
-    onCorrect = { if (active == 0) aScore++ else bScore++; index++ },
-    onSkip = { skipped++; index++ },
-    onFinish = { running = false; page = "end" }
+    onCorrect = { roundWords = roundWords + (card.word to true)
+    if (active == 0) aScore++ else bScore++
+    index++
+},
+    onSkip = { 
+    roundWords = roundWords + (card.word to false)
+    skipped++
+    index++
+},
+    onFinish = { running = false; page = "roundresults" }
 ) else Ready(
     team = "Нет карточек",
     round = round,
@@ -881,6 +910,75 @@ private fun PreGameScreen(
                     color = Color.Black
                 )
             }
+            @Composable
+private fun RoundResultsScreen(
+    team: String,
+    words: List<Pair<String, Boolean>>,
+    onWordsChange: (List<Pair<String, Boolean>>) -> Unit,
+    onContinue: () -> Unit
+) {
+    val correctCount = words.count { it.second }
+
+    Column(Modifier.fillMaxSize().background(Color(0xFFF5F5F5))) {
+        // Верхняя панель
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(Color(0xFFFF8C00))
+                .padding(top = 48.dp, bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("РЕЗУЛЬТАТЫ", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(team, color = Color.White, fontSize = 18.sp)
+                Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) {
+                    Text("+$correctCount", modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = Color(0xFFFF8C00), fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        // Список слов
+        LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp)) {
+            itemsIndexed(words) { index, (word, isCorrect) ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp)
+                        .clickable {
+                            val newList = words.toMutableList()
+                            newList[index] = word to !isCorrect
+                            onWordsChange(newList)
+                        },
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(word, fontSize = 18.sp, color = Color.Black)
+                    Icon(
+                        Icons.Default.ThumbUp,
+                        contentDescription = null,
+                        tint = if (isCorrect) Color(0xFFFF8C00) else Color.LightGray,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+        }
+
+        // Кнопка
+        Button(
+            onClick = onContinue,
+            modifier = Modifier.fillMaxWidth().padding(16.dp).height(56.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3)),
+            shape = RoundedCornerShape(28.dp)
+        ) {
+            Text("Продолжить", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        }
+    }
+}
         }
     }
 }
