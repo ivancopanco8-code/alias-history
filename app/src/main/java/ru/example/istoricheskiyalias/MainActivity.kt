@@ -166,12 +166,12 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
 "roundresults" -> RoundResultsScreen(
     team = team,
     words = roundWords,
-    onWordsChange = { 
-    roundWords.clear()
-    roundWords.addAll(it)
-},
+    onWordsChange = { newList ->
+        roundWords.clear()
+        roundWords.addAll(newList)
+    },
     onContinue = {
-        val finalCorrect = roundWords.count { it.second }
+        val finalCorrect = roundWords.count { pair -> pair.second }
         if (active == 0) aScore = finalCorrect else bScore = finalCorrect
         roundWords.clear()
         skipped = 0
@@ -181,7 +181,7 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
             round++
             active = 1 - active
             remaining = turnTime
-            playDeck = filtered.shuffled()   // ← добавь эту строку
+            playDeck = filtered.shuffled()
             index = 0
             page = "ready"
         }
