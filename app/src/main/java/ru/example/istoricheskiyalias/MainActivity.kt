@@ -775,6 +775,76 @@ private fun Game(
     }
 }
 
+@Composable
+private fun RoundResultsScreen(
+    team: String,
+    words: List<Pair<String, Boolean>>,
+    onWordsChange: (List<Pair<String, Boolean>>) -> Unit,
+    onContinue: () -> Unit
+) {
+    val correctCount = words.count { it.second }
+
+    Column(Modifier.fillMaxSize().background(Color(0xFFF5F5F5))) {
+        // Верхняя панель
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(Color(0xFFFF8C00))
+                .padding(top = 48.dp, bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("РЕЗУЛЬТАТЫ", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(team, color = Color.White, fontSize = 18.sp)
+                Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) {
+                    Text("+$correctCount", modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = Color(0xFFFF8C00), fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        // Список слов
+        LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp)) {
+            itemsIndexed(words) { index, (word, isCorrect) ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp)
+                        .clickable {
+                            val newList = words.toMutableList()
+                            newList[index] = word to !isCorrect
+                            onWordsChange(newList)
+                        },
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(word, fontSize = 18.sp, color = Color.Black)
+                    Icon(
+                        Icons.Default.ThumbUp,
+                        contentDescription = null,
+                        tint = if (isCorrect) Color(0xFFFF8C00) else Color.LightGray,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+        }
+
+        // Кнопка
+        Button(
+            onClick = onContinue,
+            modifier = Modifier.fillMaxWidth().padding(16.dp).height(56.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3)),
+            shape = RoundedCornerShape(28.dp)
+        ) {
+            Text("Продолжить", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        }
+    }
+}
+
 @Composable private fun RoundEnd(team: String, gained: Int, a: String, ascore: Int, b: String, bscore: Int, round: Int, limit: Int, next: () -> Unit, home: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text("ВРЕМЯ ВЫШЛО!", color = Gold, fontWeight = FontWeight.Bold)
@@ -910,75 +980,7 @@ private fun PreGameScreen(
                     color = Color.Black
                 )
             }
-            @Composable
-private fun RoundResultsScreen(
-    team: String,
-    words: List<Pair<String, Boolean>>,
-    onWordsChange: (List<Pair<String, Boolean>>) -> Unit,
-    onContinue: () -> Unit
-) {
-    val correctCount = words.count { it.second }
-
-    Column(Modifier.fillMaxSize().background(Color(0xFFF5F5F5))) {
-        // Верхняя панель
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .background(Color(0xFFFF8C00))
-                .padding(top = 48.dp, bottom = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text("РЕЗУЛЬТАТЫ", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(team, color = Color.White, fontSize = 18.sp)
-                Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) {
-                    Text("+$correctCount", modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = Color(0xFFFF8C00), fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-
-        // Список слов
-        LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp)) {
-            itemsIndexed(words) { index, (word, isCorrect) ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp)
-                        .clickable {
-                            val newList = words.toMutableList()
-                            newList[index] = word to !isCorrect
-                            onWordsChange(newList)
-                        },
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(word, fontSize = 18.sp, color = Color.Black)
-                    Icon(
-                        Icons.Default.ThumbUp,
-                        contentDescription = null,
-                        tint = if (isCorrect) Color(0xFFFF8C00) else Color.LightGray,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-            }
-        }
-
-        // Кнопка
-        Button(
-            onClick = onContinue,
-            modifier = Modifier.fillMaxWidth().padding(16.dp).height(56.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3)),
-            shape = RoundedCornerShape(28.dp)
-        ) {
-            Text("Продолжить", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
-        }
-    }
-}
+            
         }
     }
 }
