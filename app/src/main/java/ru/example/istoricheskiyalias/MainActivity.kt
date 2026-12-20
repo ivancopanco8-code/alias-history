@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable private fun AliasApp(deck:List<CardData>) {
-    var roundWords by remember { mutableStateOf(mutablelistOf<Pair<String, Boolean>>()) } // слово + угадано ли
+    val roundWords = remember { mutableStateListOf<Pair<String, Boolean>>() }
     var skipped by rememberSaveable { mutableIntStateOf(0) }
     var rounds by rememberSaveable { mutableIntStateOf(6) }
     var page by rememberSaveable { mutableStateOf("home") }
@@ -171,7 +171,7 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
         roundWords.addAll(newList)
     },
     onContinue = {
-        val finalCorrect = roundWords.count { pair -> pair.second }
+        val finalCorrect = roundWords.count { it.second }
         if (active == 0) aScore = finalCorrect else bScore = finalCorrect
         roundWords.clear()
         skipped = 0
