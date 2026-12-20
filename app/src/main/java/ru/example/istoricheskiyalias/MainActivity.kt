@@ -84,6 +84,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable private fun AliasApp(deck:List<CardData>) {
+    var skipped by rememberSaveable { mutableIntStateOf(0) }
     var rounds by rememberSaveable { mutableIntStateOf(6) }
     var page by rememberSaveable { mutableStateOf("home") }
     var aName by rememberSaveable { mutableStateOf("Команда 1") }
@@ -146,6 +147,7 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
         onDifficulties = { difficulties = it },
         onBack = { page = "teams" },
         onNext = {
+        skipped = 0
         aScore = 0
         bScore = 0
         round = 1
@@ -173,9 +175,9 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
     card = card,
     time = remaining,
     score = if (active == 0) aScore else bScore,
-    skipped = 0, // позже можно сделать счётчик пропусков
+    skipped = skipped,
     onCorrect = { if (active == 0) aScore++ else bScore++; index++ },
-    onSkip = { index++ },
+    onSkip = { skipped++; index++ },
     onFinish = { running = false; page = "end" }
 ) else Ready(
     team = "Нет карточек",
@@ -189,7 +191,7 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
     onHome = { page = "settings" }
 )
 "end" -> RoundEnd(team, if (active == 0) aScore else bScore, aName, aScore, bName, bScore, round, rounds,
-    { if (round >= rounds) page = "result" else { round++; active = 1 - active; remaining = turnTime; page = "ready" } },
+    { if (round >= rounds) page = "result" else { round++; active = 1 - active; remaining = turnTime; skipped = 0; page = "ready" } },
     { running = false; page = "home" }
 )
 "result" -> Result(aName, aScore, bName, bScore, { page = "settings" }, { page = "home" })
