@@ -1,5 +1,6 @@
 package ru.example.istoricheskiyalias
 
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
@@ -142,7 +143,17 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
         }
     )
     
-    "ready" -> Ready(team, round, aName, aScore, bName, bScore, { remaining = turnTime; running = true; page = "game" }, { page = "home" })
+    "ready" -> Ready(
+    team = team,
+    round = round,
+    aName = aName,
+    aScore = aScore,
+    bName = bName,
+    bScore = bScore,
+    targetScore = targetScore,
+    onStart = { remaining = turnTime; running = true; page = "game" },
+    onHome = { page = "home" }
+)
 "game" -> if (card != null) Game(team, card, remaining, if (active == 0) aScore else bScore,
     { if (active == 0) aScore++ else bScore++; index++ },
     { index++ },
@@ -540,17 +551,80 @@ private fun SettingSlider(
     }
 }
 
-@Composable private fun Ready(team: String, round: Int, a: String, ascore: Int, b: String, bscore: Int, start: () -> Unit, home: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text("РАУНД $round", color = Gold, letterSpacing = 3.sp)
-        Spacer(Modifier.height(20.dp))
-        Text(team, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text("Ваша очередь объяснять слова", color = Parchment)
-        Spacer(Modifier.height(24.dp))
-        Score(a, ascore, b, bscore)
-        Spacer(Modifier.height(30.dp))
-        GoldButton("НАЧАТЬ РАУНД", start)
-        GhostButton("В ГЛАВНОЕ МЕНЮ", home)
+@Composable
+private fun Ready(
+    team: String,
+    round: Int,
+    aName: String,
+    aScore: Int,
+    bName: String,
+    bScore: Int,
+    targetScore: Int,
+    onStart: () -> Unit,
+    onHome: () -> Unit
+) {
+    Column(Modifier.fillMaxSize().background(Color(0xFFF5F5F5))) {
+        // Верхняя оранжевая панель с рейтингом
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .background(Color(0xFFFF8C00))
+                .padding(bottom = 24.dp)
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("РЕЙТИНГ", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+                        Text("$targetScore", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column {
+                        Text(aName, color = Color.White, fontSize = 18.sp)
+                        Text(bName, color = Color.White, fontSize = 18.sp)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("$aScore", color = Color.White, fontSize = 18.sp)
+                        Text("$bScore", color = Color.White, fontSize = 18.sp)
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.weight(1f))
+
+        // Центр экрана
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("Раунд $round \\ Ход 1", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+            Spacer(Modifier.height(8.dp))
+            Text("следующая команда", fontSize = 16.sp, color = Color.Gray)
+            Spacer(Modifier.height(8.dp))
+            Text(team, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFF8C00))
+        }
+
+        Spacer(Modifier.weight(1f))
+
+        // Кнопка
+        Button(
+            onClick = onStart,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp)
+                .height(56.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3)),
+            shape = RoundedCornerShape(28.dp)
+        ) {
+            Text("Поехали!", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        }
     }
 }
 
