@@ -1,5 +1,6 @@
 package ru.example.istoricheskiyalias
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -119,6 +120,13 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
         onBack = { page = "home" },
         onNext = { page = "settings" }
     )
+    "pregame" -> PreGameScreen(
+    team = team,
+    score = if (active == 0) aScore else bScore,
+    skipped = 0, // пока 0, позже можно считать
+    time = turnTime,
+    onStart = { remaining = turnTime; running = true; page = "game" }
+)
     "settings" -> GameSettingsScreen(
         targetScore = targetScore,
         onTargetScore = { targetScore = it },
@@ -151,7 +159,7 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
     bName = bName,
     bScore = bScore,
     targetScore = targetScore,
-    onStart = { remaining = turnTime; running = true; page = "game" },
+    onStart = { page = "pregame" },
     onHome = { page = "home" }
 )
 "game" -> if (card != null) Game(team, card, remaining, if (active == 0) aScore else bScore,
@@ -747,5 +755,65 @@ private fun Ready(
 @Composable private fun GhostButton(label: String, action: () -> Unit) {
     OutlinedButton(action, Modifier.fillMaxWidth().height(48.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = Parchment), shape = RoundedCornerShape(14.dp)) {
         Text(label)
+    }
+}
+
+@Composable
+private fun PreGameScreen(
+    team: String,
+    score: Int,
+    skipped: Int,
+    time: Int,
+    onStart: () -> Unit
+) {
+    Box(Modifier.fillMaxSize().background(Color(0xFFF5F5F5))) {
+        // Декоративные овалы (можно упростить)
+        // Верхняя оранжевая часть
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(Color(0xFFFF8C00))
+                .padding(top = 48.dp, bottom = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(team, color = Color.White, fontSize = 22.sp)
+            Text("$score", color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Bold)
+            Text("ОТГАДАНО", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        }
+
+        // Большая кнопка по центру
+        Box(
+            Modifier
+                .align(Alignment.Center)
+                .size(220.dp)
+                .background(Color(0xFF2196F3), CircleShape)
+                .clickable { onStart() },
+            contentAlignment = Alignment.Center
+        ) {
+            Text("Начать", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+        }
+
+        // Нижняя серая часть
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(Color(0xFF9E9E9E))
+                .padding(vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("ПРОПУЩЕНО", color = Color.White, fontSize = 16.sp)
+            Text("$skipped", color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Surface(color = Color.White, shape = RoundedCornerShape(20.dp)) {
+                Text(
+                    "%02d:%02d".format(time / 60, time % 60),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black
+                )
+            }
+        }
     }
 }
