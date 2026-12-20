@@ -150,7 +150,6 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
         onDifficulties = { difficulties = it },
         onBack = { page = "teams" },
         onNext = {
-        skipped = 0
         aScore = 0
         bScore = 0
         round = 1
@@ -158,6 +157,8 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
         remaining = turnTime
         playDeck = filtered.shuffled()
         index = 0
+        skipped = 0
+        roundWords = emptyList()
         page = "ready"    
         }
     )
@@ -171,11 +172,11 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
         val finalCorrect = roundWords.count { it.second }
         if (active == 0) aScore = finalCorrect else bScore = finalCorrect
         roundWords = emptyList()
+        skipped = 0
         if (round >= rounds) page = "result" else {
             round++
             active = 1 - active
             remaining = turnTime
-            skipped = 0
             page = "ready"
         }
     }
@@ -198,15 +199,18 @@ var difficulties by rememberSaveable { mutableStateOf(setOf("Лёгкий", "С�
     time = remaining,
     score = if (active == 0) aScore else bScore,
     skipped = skipped,
-    onCorrect = { roundWords = roundWords + (card.word to true)
-    if (active == 0) aScore++ else bScore++
-    index++
-},
-    onSkip = { 
-    roundWords = roundWords + (card.word to false)
-    skipped++
-    index++
-},
+    onCorrect = {
+        val currentWord = card.word
+        roundWords = roundWords + (currentWord to true)
+        if (active == 0) aScore++ else bScore++
+        index++
+    },
+    onSkip = {
+        val currentWord = card.word
+        roundWords = roundWords + (currentWord to false)
+        skipped++
+        index++
+    },
     onFinish = { running = false; page = "roundresults" }
 ) else Ready(
     team = "Нет карточек",
